@@ -1,0 +1,14 @@
+{
+  "name": "fixmate",
+  "private": true,
+  "version": "1.0.0",
+  "description": "On-demand technician marketplace with digital warranty vault",
+  "scripts": {
+    "dev": "concurrently -n server,client -c teal,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "seed": "npm run seed --prefix server",
+    "install:all": "npm install && npm install --prefix server && npm install --prefix client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
