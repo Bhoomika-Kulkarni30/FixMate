@@ -21,6 +21,8 @@ export const protect = asyncHandler(async (req, res, next) => {
 
 export function authorize(...roles) {
   return (req, res, next) => {
+    console.log('USER ROLE:', req.user?.role);
+console.log('ALLOWED ROLES:', roles);
     if (!roles.includes(req.user.role)) {
       return next(new ApiError(403, 'You do not have access to this resource.'));
     }

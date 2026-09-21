@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { useToast } from '../hooks/ToastContext';
@@ -18,7 +19,7 @@ export default function RegisterTechnician() {
     email: '',
     phone: '',
     password: '',
-    services: [] as string[],
+    services: [],
     experienceYears: 1,
     qualifications: '',
     specializations: '',
@@ -26,14 +27,14 @@ export default function RegisterTechnician() {
     shopAddress: '',
   });
 
-  function toggle(slug: string) {
+  function toggle(slug) {
     setForm((f) => ({
       ...f,
       services: f.services.includes(slug) ? f.services.filter((s) => s !== slug) : [...f.services, slug],
     }));
   }
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e) {
     e.preventDefault();
     if (step < 5) {
       setStep(step + 1);
@@ -66,15 +67,15 @@ export default function RegisterTechnician() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-bg px-4 py-10">
-      <form onSubmit={onSubmit} className="w-full max-w-lg rounded-3xl border border-line bg-white p-8">
-        <Link to="/" className="font-extrabold text-brand">FixMate</Link>
-        <h1 className="mt-4 text-2xl font-bold">Technician onboarding</h1>
-        <p className="text-sm text-muted">Step {step + 1} of 6 · {steps[step]}</p>
-        <div className="mt-4 h-1 rounded-full bg-slate-100">
-          <div className="h-1 rounded-full bg-brand" style={{ width: `${((step + 1) / 6) * 100}%` }} />
+    <div className="technician-register-page">
+      <form onSubmit={onSubmit} className="technician-register-card">
+        <Link to="/" className="technician-register-brand">FixMate</Link>
+        <h1 className="technician-register-title">Technician onboarding</h1>
+        <p className="technician-register-description">Step {step + 1} of 6 · {steps[step]}</p>
+        <div className="technician-progress">
+          <div className="technician-progress-bar" style={{ width: `${((step + 1) / 6) * 100}%` }} />
         </div>
-        <div className="mt-6 space-y-3">
+        <div className="technician-fields">
           {step === 0 && (
             <>
               <Input label="Full name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
@@ -84,13 +85,13 @@ export default function RegisterTechnician() {
             </>
           )}
           {step === 1 && (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="technician-services-grid">
               {Object.entries(categoryMeta).map(([slug, meta]) => (
                 <button
                   type="button"
                   key={slug}
                   onClick={() => toggle(slug)}
-                  className={`rounded-xl border px-3 py-3 text-left text-sm ${form.services.includes(slug) ? 'border-brand bg-brand-soft' : 'border-line'}`}
+                  className={`technician-service-option ${form.services.includes(slug) ? 'selected' : ''}`}
                 >
                   {meta.label}
                 </button>
@@ -113,19 +114,19 @@ export default function RegisterTechnician() {
             </>
           )}
           {step === 5 && (
-            <div className="rounded-xl bg-amber-50 p-4 text-sm">
-              <p className="font-semibold">Demo identity verification</p>
-              <p className="mt-1 text-muted">We do not collect Aadhaar numbers or identity documents. An admin reviews this demo application as Pending / Verified / Rejected.</p>
+            <div className="verification-box">
+              <p className="verification-title">Demo identity verification</p>
+              <p className="verification-description">We do not collect Aadhaar numbers or identity documents. An admin reviews this demo application as Pending / Verified / Rejected.</p>
             </div>
           )}
         </div>
-        <div className="mt-6 flex gap-2">
+        <div className="technician-navigation">
           {step > 0 && (
             <Button type="button" variant="ghost" onClick={() => setStep(step - 1)}>
               Back
             </Button>
           )}
-          <Button className="flex-1" disabled={busy}>{step < 5 ? 'Continue' : busy ? 'Submitting…' : 'Submit application'}</Button>
+          <Button className="technician-continue-button" disabled={busy}>{step < 5 ? 'Continue' : busy ? 'Submitting…' : 'Submit application'}</Button>
         </div>
       </form>
     </div>

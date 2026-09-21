@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { useToast } from '../hooks/ToastContext';
@@ -12,7 +12,7 @@ export default function Login() {
   const [password, setPassword] = useState('FixMate@2026');
   const [busy, setBusy] = useState(false);
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e) {
     e.preventDefault();
     setBusy(true);
     try {
@@ -27,23 +27,20 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-bg px-4">
-      <form onSubmit={onSubmit} className="w-full max-w-md rounded-3xl border border-line bg-white p-8 shadow-sm">
-        <Link to="/" className="font-extrabold text-brand">FixMate</Link>
-        <h1 className="mt-4 text-2xl font-bold">Sign in</h1>
-        <p className="mt-1 text-sm text-muted">Demo password is documented in the README.</p>
-        <div className="mt-6 space-y-3">
+    <div className="login-page">
+      <form onSubmit={onSubmit} className="login-card">
+        <Link to="/" className="login-brand">FixMate</Link>
+        <h1 className="login-title">Sign in</h1>
+        <p className="login-description">Demo password is documented in the README.</p>
+        <div className="login-fields">
           <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
-        <Button className="mt-6 w-full" disabled={busy}>{busy ? 'Signing in…' : 'Continue'}</Button>
-        <p className="mt-4 text-center text-sm text-muted">
-          New here? <Link className="font-semibold text-brand" to="/register">Create a customer account</Link>
-        </p>
-        <p className="mt-1 text-center text-sm text-muted">
-          Technician? <Link className="font-semibold text-brand" to="/register/technician">Apply</Link>
-        </p>
+        <Button className="login-button" disabled={busy}>{busy ? 'Signing in…' : 'Continue'}</Button>
+        <p className="login-text">New here? <Link className="login-link" to="/register">Create a customer account</Link></p>
+        <p className="login-text">Technician? <Link className="login-link" to="/register/technician">Apply</Link></p>
       </form>
     </div>
   );
 }
+

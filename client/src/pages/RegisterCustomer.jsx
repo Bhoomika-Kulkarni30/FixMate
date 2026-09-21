@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/AuthContext';
 import { useToast } from '../hooks/ToastContext';
@@ -11,7 +11,7 @@ export default function RegisterCustomer() {
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
   const [busy, setBusy] = useState(false);
 
-  async function onSubmit(e: FormEvent) {
+  async function onSubmit(e) {
     e.preventDefault();
     setBusy(true);
     try {
@@ -29,18 +29,18 @@ export default function RegisterCustomer() {
   }
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-bg px-4 py-10">
-      <form onSubmit={onSubmit} className="w-full max-w-md rounded-3xl border border-line bg-white p-8">
-        <Link to="/" className="font-extrabold text-brand">FixMate</Link>
-        <h1 className="mt-4 text-2xl font-bold">Create your account</h1>
-        <div className="mt-6 space-y-3">
+    <div className="register-page">
+      <form onSubmit={onSubmit} className="register-card">
+        <Link to="/" className="register-brand">FixMate</Link>
+        <h1 className="register-title">Create your account</h1>
+        <div className="register-fields">
           <Input label="Full name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           <Input label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
           <Input label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <Input label="Password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={6} />
         </div>
-        <Button className="mt-6 w-full" disabled={busy}>{busy ? 'Creating…' : 'Get started'}</Button>
-        <p className="mt-4 text-center text-sm text-muted">Already have an account? <Link className="text-brand font-semibold" to="/login">Sign in</Link></p>
+        <Button className="register-button" disabled={busy}>{busy ? 'Creating…' : 'Get started'}</Button>
+        <p className="register-text">Already have an account? <Link className="register-link" to="/login">Sign in</Link></p>
       </form>
     </div>
   );

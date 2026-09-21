@@ -1,8 +1,6 @@
-import axios, { type AxiosError } from 'axios';
+import axios from 'axios';
 
-const api = axios.create({
-  baseURL: '/api',
-});
+const api = axios.create({ baseURL: 'http://localhost:5000/api' });
 
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('fixmate_token');
@@ -12,7 +10,7 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use(
   (res) => res,
-  (error: AxiosError<{ message?: string }>) => {
+  (error) => {
     const status = error.response?.status;
     if (status === 401 && !window.location.pathname.startsWith('/login')) {
       localStorage.removeItem('fixmate_token');

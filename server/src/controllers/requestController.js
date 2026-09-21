@@ -3,6 +3,7 @@ import { ServiceRequest } from '../models/ServiceRequest.js';
 import { ServiceHistory } from '../models/ServiceHistory.js';
 import { TechnicianProfile } from '../models/TechnicianProfile.js';
 import { Product } from '../models/Product.js';
+import { Warranty } from '../models/Warranty.js';
 import { Payment } from '../models/Payment.js';
 import { findCategory, findProblem } from '../data/catalog.js';
 import { findEligibleTechnicians } from '../services/matching.js';
@@ -272,8 +273,10 @@ export const approveCharges = asyncHandler(async (req, res) => {
 });
 
 export const warrantyCheck = asyncHandler(async (req, res) => {
-  const products = await Product.find({ customer: req.user._id });
-  const now = new Date();
-  const active = products.filter((p) => p.warrantyExpiry >= now);
-  res.json(active);
+  const warranties = await Warranty.find({
+    customer: req.user._id,
+    expiryDate: { $gte: new Date() },
+  }).sort({ expiryDate: 1 });
+
+  res.json(warranties);
 });

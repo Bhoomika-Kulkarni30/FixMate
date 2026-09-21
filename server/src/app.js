@@ -7,6 +7,9 @@ import { errorHandler } from './middleware/errorHandler.js';
 import authRoutes from './routes/auth.js';
 import serviceRoutes from './routes/services.js';
 import requestRoutes from './routes/serviceRequests.js';
+
+import warrantyRoutes from './routes/warranties.js';
+
 import technicianRoutes from './routes/technicians.js';
 import productRoutes from './routes/products.js';
 import documentRoutes from './routes/documents.js';
@@ -33,6 +36,7 @@ app.use(
 app.get('/api/health', (req, res) => res.json({ ok: true, name: 'FixMate' }));
 app.use('/api/auth', authRoutes);
 app.use('/api/services', serviceRoutes);
+app.use('/api/warranties', warrantyRoutes);
 app.use('/api/service-requests', requestRoutes);
 app.use('/api/technicians', technicianRoutes);
 app.use('/api/products', productRoutes);

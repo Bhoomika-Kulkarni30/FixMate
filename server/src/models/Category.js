@@ -4,7 +4,7 @@ const categorySchema = new mongoose.Schema(
   {
     slug: { type: String, unique: true, required: true },
     name: { type: String, required: true },
-    description: String,
+    description: {type: String},
     active: { type: Boolean, default: true },
     problems: [
       {

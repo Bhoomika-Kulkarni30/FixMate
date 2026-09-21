@@ -6,8 +6,13 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 export const pay = asyncHandler(async (req, res) => {
   const { serviceRequestId, method } = req.body;
   if (!['cash', 'upi', 'card'].includes(method)) throw new ApiError(400, 'Invalid payment method.');
+
   const request = await ServiceRequest.findById(serviceRequestId);
+
   if (!request || String(request.customer) !== String(req.user._id)) throw new ApiError(404, 'Request not found.');
+if (request.status !== 'completed') {
+  throw new ApiError(400, 'Payment is available only after service completion.');
+}
   const amount = (request.finalPrice || request.estimatedPriceMin || 0) + (request.additionalApproved ? request.additionalCharges : 0);
   let payment = await Payment.findOne({ serviceRequest: request._id });
   if (!payment) {
@@ -21,7 +26,7 @@ export const pay = asyncHandler(async (req, res) => {
   } else {
     payment.method = method;
     payment.amount = amount;
-    payment.status = method === 'cash' ? 'paid' : 'paid';
+payment.status = method === 'cash' ? 'pending' : 'paid';
     await payment.save();
   }
   res.json(payment);
