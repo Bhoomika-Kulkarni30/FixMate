@@ -31,7 +31,7 @@ export default function Login() {
       <form onSubmit={onSubmit} className="login-card">
         <Link to="/" className="login-brand">FixMate</Link>
         <h1 className="login-title">Sign in</h1>
-        <p className="login-description">Demo password is documented in the README.</p>
+        <p className="login-description">To get started.</p>
         <div className="login-fields">
           <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />

@@ -24,18 +24,23 @@ export default function TechnicianRequests() {
     return () => clearInterval(interval);
   }, []);
 
-  async function acceptRequest(id) {
-    try {
-      await api.post(`/service-requests/${id}/accept`);
+async function acceptRequest(id) {
+  try {
+    const res = await api.post(`/service-requests/${id}/accept`);
 
-      alert('Request accepted successfully');
+    alert('Request accepted successfully');
 
-      loadRequests();
-    } catch (err) {
-      console.error(err);
-      alert(err.response?.data?.message || 'Unable to accept request');
-    }
+    // Remove accepted request from incoming list
+    setRequests((prev) =>
+      prev.filter((request) => request._id !== id)
+    );
+
+    console.log('Accepted request:', res.data);
+  } catch (err) {
+    console.error('Accept request error:', err);
+    alert(err.message || 'Unable to accept request');
   }
+}
 
   async function rejectRequest(id) {
     try {

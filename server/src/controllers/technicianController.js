@@ -1,43 +1,86 @@
 import { TechnicianProfile } from '../models/TechnicianProfile.js';
 import { Review } from '../models/Review.js';
-import { haversineKm } from '../utils/geo.js';
 import { ApiError } from '../utils/apiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { ServiceHistory } from '../models/ServiceHistory.js';
 
 export const listTechnicians = asyncHandler(async (req, res) => {
-  const filter = { verificationStatus: 'verified' };
-  if (req.query.category) filter.services = req.query.category;
-  const items = await TechnicianProfile.find(filter).populate('user', 'name avatar phone location');
+  const filter = {
+    verificationStatus: 'verified',
+  };
+
+  if (req.query.category) {
+    filter.services = req.query.category;
+  }
+
+  const items = await TechnicianProfile.find(filter)
+    .populate('user', 'name avatar phone location');
+
   res.json(items);
 });
 
 export const nearbyTechnicians = asyncHandler(async (req, res) => {
-  const lat = Number(req.query.lat ?? req.user.location?.lat ?? 12.9716);
-  const lng = Number(req.query.lng ?? req.user.location?.lng ?? 77.5946);
   const category = req.query.category;
-  const filter = { verificationStatus: 'verified' };
-  if (category) filter.services = category;
-  const items = await TechnicianProfile.find(filter).populate('user', 'name avatar phone location');
-  const mapped = items
-    .map((p) => ({ ...p.toObject(), distanceKm: haversineKm(lat, lng, p.location.lat, p.location.lng) }))
-    .sort((a, b) => (a.distanceKm ?? 99) - (b.distanceKm ?? 99));
-  res.json(mapped);
+
+  const filter = {
+    verificationStatus: 'verified',
+  };
+
+  if (category) {
+    filter.services = category;
+  }
+
+  const items = await TechnicianProfile.find(filter)
+    .populate('user', 'name avatar phone location');
+
+  res.json(items);
 });
 
 export const getTechnician = asyncHandler(async (req, res) => {
   const profile = await TechnicianProfile.findOne({
-    $or: [{ _id: req.params.id }, { user: req.params.id }],
-  }).populate('user', 'name avatar phone location createdAt');
-  if (!profile) throw new ApiError(404, 'Technician not found.');
-  const reviews = await Review.find({ technician: profile.user._id })
+    $or: [
+      { _id: req.params.id },
+      { user: req.params.id },
+    ],
+  }).populate(
+    'user',
+    'name avatar phone location createdAt'
+  );
+
+  if (!profile) {
+    throw new ApiError(404, 'Technician not found.');
+  }
+
+  const reviews = await Review.find({
+    technician: profile.user._id,
+  })
     .populate('customer', 'name avatar')
     .sort({ createdAt: -1 })
     .limit(20);
-  res.json({ profile, reviews });
+
+  const history = await ServiceHistory.find({
+    technician: profile.user._id,
+  })
+    .populate('customer', 'name')
+    .populate('product', 'name brand')
+    .sort({ createdAt: -1 })
+    .limit(20);
+
+  res.json({
+    profile,
+    reviews,
+    history,
+  });
 });
 
 export const myProfile = asyncHandler(async (req, res) => {
-  const profile = await TechnicianProfile.findOne({ user: req.user._id }).populate('user', 'name avatar phone location');
+  const profile = await TechnicianProfile.findOne({
+    user: req.user._id,
+  }).populate(
+    'user',
+    'name avatar phone location'
+  );
+
   res.json(profile);
 });
 
@@ -47,15 +90,34 @@ export const updateAvailability = asyncHandler(async (req, res) => {
     { isOnline: !!req.body.isOnline },
     { new: true }
   );
+
   res.json(profile);
 });
 
 export const updateProfile = asyncHandler(async (req, res) => {
-  const allowed = ['services', 'specializations', 'experienceYears', 'qualifications', 'shop', 'serviceRadiusKm', 'location'];
+  const allowed = [
+    'services',
+    'specializations',
+    'experienceYears',
+    'qualifications',
+    'shop',
+    'serviceRadiusKm',
+    'location',
+  ];
+
   const updates = {};
-  allowed.forEach((k) => {
-    if (req.body[k] !== undefined) updates[k] = req.body[k];
+
+  allowed.forEach((key) => {
+    if (req.body[key] !== undefined) {
+      updates[key] = req.body[key];
+    }
   });
-  const profile = await TechnicianProfile.findOneAndUpdate({ user: req.user._id }, updates, { new: true });
+
+  const profile = await TechnicianProfile.findOneAndUpdate(
+    { user: req.user._id },
+    updates,
+    { new: true }
+  );
+
   res.json(profile);
 });

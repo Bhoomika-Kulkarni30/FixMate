@@ -16,6 +16,8 @@ import CustomerLayout from './layouts/CustomerLayout';
 import TechnicianLayout from './layouts/TechnicianLayout';
 
 import AdminLayout from './layouts/AdminLayout';
+import Users from './pages/admin/Users';
+
 import TechnicianVerification from './pages/admin/TechnicianVerification';
 
 import './App.css';
@@ -94,11 +96,6 @@ function Placeholder({ title }) {
     <div className="ui-card">
       <p className="eyebrow">FIXMATE</p>
       <h1>{title}</h1>
-
-      <p className="muted">
-        This module is present in the project structure and ready to be
-        connected to the API.
-      </p>
     </div>
   );
 }
@@ -198,7 +195,11 @@ function AppRoutes() {
       {/* ADMIN */}
 <Route element={<Protected roles={['admin']} />}>
   <Route path="/admin" element={<AdminLayout />}>
-    <Route index element={<DashboardHome role="admin" />} />
+
+    <Route
+      index
+      element={<DashboardHome role="admin" />}
+    />
 
     <Route
       path="technicians"
@@ -207,7 +208,7 @@ function AppRoutes() {
 
     <Route
       path="users"
-      element={<Placeholder title="Users" />}
+      element={<Users />}
     />
 
     <Route
@@ -234,6 +235,7 @@ function AppRoutes() {
       path="settings"
       element={<Placeholder title="Settings" />}
     />
+
   </Route>
 </Route>
 
