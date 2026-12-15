@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
@@ -106,12 +107,12 @@ export default function BookService() {
 
     const firstProblem = category?.problems?.[0];
 
-    setForm({
-      ...form,
+    setForm((prev) => ({
+      ...prev,
       category: categorySlug,
       problemSlug: firstProblem?.slug || '',
       problem: firstProblem?.label || '',
-    });
+    }));
   }
 
   function handleProblemChange(e) {
@@ -121,22 +122,44 @@ export default function BookService() {
       (item) => item.slug === problemSlug
     );
 
-    setForm({
-      ...form,
+    setForm((prev) => ({
+      ...prev,
       problemSlug,
       problem: problem?.label || '',
-    });
+    }));
   }
 
   function handleChange(e) {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+    const { name, value } = e.target;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   }
 
   async function submitRequest(e) {
     e.preventDefault();
+
+    if (loading) return;
+
+    if (
+      !form.description.trim() ||
+      !form.address.trim() ||
+      !form.city.trim()
+    ) {
+      setMessage('Please complete all required fields.');
+      return;
+    }
+
+    if (
+      form.scheduleType === 'scheduled' &&
+      (!form.scheduledAt ||
+        new Date(form.scheduledAt).getTime() <= Date.now())
+    ) {
+      setMessage('Please select a valid future date and time.');
+      return;
+    }
 
     setLoading(true);
     setMessage('');
@@ -144,27 +167,21 @@ export default function BookService() {
     try {
       const formData = new FormData();
 
-      // IMPORTANT:
-      // category is now the slug expected by catalog.js
       formData.append('category', form.category);
-
-      // IMPORTANT:
-      // problemSlug is also sent to the backend
       formData.append('problemSlug', form.problemSlug);
-
       formData.append('problem', form.problem);
-      formData.append('description', form.description);
+      formData.append('description', form.description.trim());
       formData.append('scheduleType', form.scheduleType);
 
-      if (form.scheduledAt) {
+      if (form.scheduleType === 'scheduled') {
         formData.append('scheduledAt', form.scheduledAt);
       }
 
       formData.append(
         'location',
         JSON.stringify({
-          address: form.address,
-          city: form.city,
+          address: form.address.trim(),
+          city: form.city.trim(),
           source: 'manual',
         })
       );
@@ -175,21 +192,20 @@ export default function BookService() {
 
       setMessage(
         `Request submitted successfully. ${
-          res.data.matchCount || 0
+          res.data?.matchCount || 0
         } technician(s) found.`
       );
 
       setTimeout(() => {
         navigate('/app/activity');
       }, 1500);
-
     } catch (err) {
       console.error('SERVICE REQUEST ERROR:', err);
 
       setMessage(
         err.response?.data?.message ||
         err.message ||
-        'Failed to submit request.'
+        'Failed to submit request. Please try again.'
       );
     } finally {
       setLoading(false);
@@ -198,7 +214,6 @@ export default function BookService() {
 
   return (
     <div className="dashboard">
-
       <div className="page-header">
         <div>
           <p className="eyebrow">SERVICE</p>
@@ -212,11 +227,7 @@ export default function BookService() {
       </div>
 
       <div className="ui-card">
-
         <form onSubmit={submitRequest}>
-
-          {/* CATEGORY */}
-
           <div className="ui-field">
             <span className="ui-label">
               Service Category
@@ -228,6 +239,7 @@ export default function BookService() {
               value={form.category}
               onChange={handleCategoryChange}
               required
+              disabled={loading}
             >
               {categories.map((category) => (
                 <option
@@ -240,8 +252,6 @@ export default function BookService() {
             </select>
           </div>
 
-          {/* PROBLEM */}
-
           <div className="ui-field">
             <span className="ui-label">
               Problem
@@ -253,6 +263,7 @@ export default function BookService() {
               value={form.problemSlug}
               onChange={handleProblemChange}
               required
+              disabled={loading}
             >
               {selectedCategory?.problems.map((problem) => (
                 <option
@@ -264,8 +275,6 @@ export default function BookService() {
               ))}
             </select>
           </div>
-
-          {/* DESCRIPTION */}
 
           <div className="ui-field">
             <span className="ui-label">
@@ -280,13 +289,11 @@ export default function BookService() {
               value={form.description}
               onChange={handleChange}
               required
+              disabled={loading}
             />
           </div>
 
-          {/* LOCATION */}
-
           <div className="form-grid">
-
             <div className="ui-field">
               <span className="ui-label">
                 Address
@@ -299,6 +306,8 @@ export default function BookService() {
                 value={form.address}
                 onChange={handleChange}
                 required
+                autoComplete="street-address"
+                disabled={loading}
               />
             </div>
 
@@ -314,15 +323,13 @@ export default function BookService() {
                 value={form.city}
                 onChange={handleChange}
                 required
+                autoComplete="address-level2"
+                disabled={loading}
               />
             </div>
-
           </div>
 
-          {/* SCHEDULE */}
-
           <div className="ui-field">
-
             <span className="ui-label">
               When do you need the technician?
             </span>
@@ -332,6 +339,7 @@ export default function BookService() {
               name="scheduleType"
               value={form.scheduleType}
               onChange={handleChange}
+              disabled={loading}
             >
               <option value="now">
                 As soon as possible
@@ -341,12 +349,10 @@ export default function BookService() {
                 Schedule for later
               </option>
             </select>
-
           </div>
 
           {form.scheduleType === 'scheduled' && (
             <div className="ui-field">
-
               <span className="ui-label">
                 Scheduled Time
               </span>
@@ -357,21 +363,20 @@ export default function BookService() {
                 name="scheduledAt"
                 value={form.scheduledAt}
                 onChange={handleChange}
+                min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
+                  .toISOString()
+                  .slice(0, 16)}
                 required
+                disabled={loading}
               />
-
             </div>
           )}
-
-          {/* MESSAGE */}
 
           {message && (
             <div className="ui-card">
-              <p>{message}</p>
+              <p role="status">{message}</p>
             </div>
           )}
-
-          {/* SUBMIT */}
 
           <button
             className="ui-btn ui-btn-primary"
@@ -382,11 +387,8 @@ export default function BookService() {
               ? 'Submitting...'
               : 'Submit Service Request'}
           </button>
-
         </form>
-
       </div>
-
     </div>
   );
 }

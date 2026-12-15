@@ -1,3 +1,4 @@
+
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -34,6 +35,11 @@ export default function CustomerLayout() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
 
+  function handleLogout() {
+    logout();
+    nav('/');
+  }
+
   return (
     <div className="landing-page">
       <aside className="request-card">
@@ -42,28 +48,30 @@ export default function CustomerLayout() {
           FixMate
         </div>
 
-        <nav className="content-section">
-          {customer.map((i) => (
-            <NavLink
-              key={i.to}
-              to={i.to}
-              end={i.to === '/app'}
-              className={({ isActive }) =>
-                isActive ? 'service-card' : 'feature-card'
-              }
-            >
-              <i.icon size={18} />
-              {i.label}
-            </NavLink>
-          ))}
+        <nav className="content-section" aria-label="Customer navigation">
+          {customer.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/app'}
+                className={({ isActive }) =>
+                  isActive ? 'service-card' : 'feature-card'
+                }
+              >
+                <Icon size={18} />
+                {item.label}
+              </NavLink>
+            );
+          })}
         </nav>
 
         <button
+          type="button"
           className="service-card"
-          onClick={() => {
-            logout();
-            nav('/');
-          }}
+          onClick={handleLogout}
         >
           <LogOut size={16} />
           Sign out
@@ -81,20 +89,24 @@ export default function CustomerLayout() {
         </main>
       </div>
 
-      <nav className="safety-grid">
-        {mobile.map((i) => (
-          <NavLink
-            key={i.to}
-            to={i.to}
-            end={i.to === '/app'}
-            className={({ isActive }) =>
-              isActive ? 'hero-label' : 'testimonial-author'
-            }
-          >
-            <i.icon size={18} />
-            {i.label}
-          </NavLink>
-        ))}
+      <nav className="safety-grid" aria-label="Mobile navigation">
+        {mobile.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/app'}
+              className={({ isActive }) =>
+                isActive ? 'hero-label' : 'testimonial-author'
+              }
+            >
+              <Icon size={18} />
+              {item.label}
+            </NavLink>
+          );
+        })}
       </nav>
     </div>
   );

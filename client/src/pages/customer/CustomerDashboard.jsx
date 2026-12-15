@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
@@ -10,41 +11,55 @@ export default function CustomerDashboard() {
   });
 
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  async function loadDashboard() {
+    try {
+      setError('');
+
+      const [requestsRes, warrantiesRes, documentsRes] = await Promise.all([
+        api.get('/service-requests'),
+        api.get('/documents'),
+        api.get('/history'),
+      ]);
+
+      const requests =
+        requestsRes.data?.data || requestsRes.data || [];
+
+      // Preserve the existing endpoint-to-statistic mapping.
+      const documents =
+        documentsRes.data?.data || documentsRes.data || [];
+
+      const history =
+        warrantiesRes.data?.data || warrantiesRes.data || [];
+
+      setStats({
+        activeServices: Array.isArray(requests)
+          ? requests.filter(
+              (item) =>
+                !['completed', 'cancelled', 'rejected'].includes(
+                  item.status
+                )
+            ).length
+          : 0,
+
+        warranties: Array.isArray(history) ? history.length : 0,
+
+        documents: Array.isArray(documents) ? documents.length : 0,
+      });
+    } catch (err) {
+      console.error('Failed to load customer dashboard:', err);
+
+      setError(
+        err.response?.data?.message ||
+        'Unable to load dashboard information. Please try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    async function loadDashboard() {
-      try {
-        const [requestsRes, warrantiesRes, documentsRes] = await Promise.all([
-          api.get('/service-requests'),
-          api.get('/documents'),
-          api.get('/history'),
-        ]);
-
-        const requests = requestsRes.data?.data || requestsRes.data || [];
-        const documents = documentsRes.data?.data || documentsRes.data || [];
-        const history = warrantiesRes.data?.data || warrantiesRes.data || [];
-
-        setStats({
-          activeServices: Array.isArray(requests)
-            ? requests.filter(
-                (item) =>
-                  !['completed', 'cancelled', 'rejected'].includes(
-                    item.status
-                  )
-              ).length
-            : 0,
-
-          warranties: Array.isArray(history) ? history.length : 0,
-
-          documents: Array.isArray(documents) ? documents.length : 0,
-        });
-      } catch (error) {
-        console.error('Failed to load customer dashboard:', error);
-      } finally {
-        setLoading(false);
-      }
-    }
-
     loadDashboard();
   }, []);
 
@@ -65,6 +80,21 @@ export default function CustomerDashboard() {
           Book a Service
         </Link>
       </div>
+
+      {error && (
+        <div className="ui-card">
+          <p className="muted">{error}</p>
+
+          <button
+            type="button"
+            className="ui-btn ui-btn-primary"
+            onClick={loadDashboard}
+            disabled={loading}
+          >
+            {loading ? 'Refreshing...' : 'Try Again'}
+          </button>
+        </div>
+      )}
 
       <div className="stats-grid">
         <div className="stat-card">

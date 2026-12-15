@@ -7,7 +7,7 @@ import {
   IndianRupee,
   LogOut,
   Radio,
-  UserRound
+  UserRound,
 } from 'lucide-react';
 import { useAuth } from '../hooks/AuthContext';
 
@@ -32,6 +32,11 @@ export default function TechnicianLayout() {
   const { logout } = useAuth();
   const nav = useNavigate();
 
+  function handleLogout() {
+    logout();
+    nav('/');
+  }
+
   return (
     <div className="tech-layout">
       <aside className="tech-sidebar">
@@ -39,30 +44,35 @@ export default function TechnicianLayout() {
           FixMate Tech
         </div>
 
-        <nav className="tech-sidebar-nav">
-          {items.map((i) => (
-            <NavLink
-              key={i.to}
-              to={i.to}
-              end={i.to === '/tech'}
-              className={({ isActive }) =>
-                `tech-nav-link ${isActive ? 'active' : ''}`
-              }
-            >
-              <i.icon size={18} />
-              {i.label}
-            </NavLink>
-          ))}
+        <nav
+          className="tech-sidebar-nav"
+          aria-label="Technician navigation"
+        >
+          {items.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/tech'}
+                className={({ isActive }) =>
+                  `tech-nav-link ${isActive ? 'active' : ''}`
+                }
+              >
+                <Icon size={18} aria-hidden="true" />
+                {item.label}
+              </NavLink>
+            );
+          })}
         </nav>
 
         <button
+          type="button"
           className="tech-signout"
-          onClick={() => {
-            logout();
-            nav('/');
-          }}
+          onClick={handleLogout}
         >
-          <LogOut size={16} />
+          <LogOut size={16} aria-hidden="true" />
           Sign out
         </button>
       </aside>
@@ -77,20 +87,27 @@ export default function TechnicianLayout() {
         </main>
       </div>
 
-      <nav className="tech-mobile-nav">
-        {mobile.map((i) => (
-          <NavLink
-            key={i.to}
-            to={i.to}
-            end={i.to === '/tech'}
-            className={({ isActive }) =>
-              `tech-mobile-link ${isActive ? 'active' : ''}`
-            }
-          >
-            <i.icon size={18} />
-            {i.label}
-          </NavLink>
-        ))}
+      <nav
+        className="tech-mobile-nav"
+        aria-label="Mobile technician navigation"
+      >
+        {mobile.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/tech'}
+              className={({ isActive }) =>
+                `tech-mobile-link ${isActive ? 'active' : ''}`
+              }
+            >
+              <Icon size={18} aria-hidden="true" />
+              {item.label}
+            </NavLink>
+          );
+        })}
       </nav>
     </div>
   );

@@ -1,16 +1,19 @@
+
 import { useEffect, useState } from 'react';
 import api from '../../services/api';
 
 export default function TechnicianActiveJob() {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [updatingJobs, setUpdatingJobs] = useState({});
 
   async function loadJobs() {
     try {
       const res = await api.get('/service-requests?scope=active');
-      setJobs(res.data);
+
+      setJobs(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      console.error(err);
+      console.error('Unable to load active jobs:', err);
     } finally {
       setLoading(false);
     }
@@ -25,18 +28,31 @@ export default function TechnicianActiveJob() {
   }, []);
 
   async function updateStatus(id, status) {
+    if (updatingJobs[id]) return;
+
+    setUpdatingJobs((prev) => ({
+      ...prev,
+      [id]: true,
+    }));
+
     try {
       await api.patch(`/service-requests/${id}/status`, {
         status,
       });
 
-      loadJobs();
+      await loadJobs();
     } catch (err) {
-      console.error(err);
+      console.error('Unable to update service status:', err);
+
       alert(
         err.response?.data?.message ||
-        'Unable to update service status'
+        'Unable to update service status. Please try again.'
       );
+    } finally {
+      setUpdatingJobs((prev) => ({
+        ...prev,
+        [id]: false,
+      }));
     }
   }
 
@@ -51,7 +67,6 @@ export default function TechnicianActiveJob() {
 
   return (
     <div className="dashboard">
-
       <div className="page-header">
         <div>
           <p className="eyebrow">TECHNICIAN</p>
@@ -68,76 +83,71 @@ export default function TechnicianActiveJob() {
         </div>
       ) : (
         <div className="stats-grid">
-
           {jobs.map((job) => (
             <div className="stat-card" key={job._id}>
+              <span>{job.category || 'Service Request'}</span>
 
-              <span>{job.category}</span>
-
-              <strong>{job.problem}</strong>
+              <strong>{job.problem || 'No problem description'}</strong>
 
               <small>
-                Customer: {job.customer?.name}
+                Customer: {job.customer?.name || 'Not available'}
               </small>
 
               <small>
-                Address: {job.location?.address}
+                Address: {job.location?.address || 'Not available'}
               </small>
 
               <small>
-                Status: {job.status}
+                Status: {job.status?.replaceAll('_', ' ') || 'Unknown'}
               </small>
 
               {job.status === 'accepted' && (
                 <button
+                  type="button"
                   className="ui-btn ui-btn-primary"
-                  onClick={() =>
-                    updateStatus(job._id, 'on_the_way')
-                  }
+                  disabled={!!updatingJobs[job._id]}
+                  onClick={() => updateStatus(job._id, 'on_the_way')}
                 >
-                  Start Journey
+                  {updatingJobs[job._id] ? 'Updating...' : 'Start Journey'}
                 </button>
               )}
 
               {job.status === 'on_the_way' && (
                 <button
+                  type="button"
                   className="ui-btn ui-btn-primary"
-                  onClick={() =>
-                    updateStatus(job._id, 'arrived')
-                  }
+                  disabled={!!updatingJobs[job._id]}
+                  onClick={() => updateStatus(job._id, 'arrived')}
                 >
-                  Mark Arrived
+                  {updatingJobs[job._id] ? 'Updating...' : 'Mark Arrived'}
                 </button>
               )}
 
               {job.status === 'arrived' && (
                 <button
+                  type="button"
                   className="ui-btn ui-btn-primary"
-                  onClick={() =>
-                    updateStatus(job._id, 'repairing')
-                  }
+                  disabled={!!updatingJobs[job._id]}
+                  onClick={() => updateStatus(job._id, 'repairing')}
                 >
-                  Start Repair
+                  {updatingJobs[job._id] ? 'Updating...' : 'Start Repair'}
                 </button>
               )}
 
               {job.status === 'repairing' && (
                 <button
+                  type="button"
                   className="ui-btn ui-btn-primary"
-                  onClick={() =>
-                    updateStatus(job._id, 'completed')
-                  }
+                  disabled={!!updatingJobs[job._id]}
+                  onClick={() => updateStatus(job._id, 'completed')}
                 >
-                  Complete Job
+                  {updatingJobs[job._id] ? 'Updating...' : 'Complete Job'}
                 </button>
               )}
-
             </div>
           ))}
-
         </div>
       )}
-
     </div>
   );
 }
