@@ -73,7 +73,12 @@ const testimonials = [
 
 export default function Landing() {
   const containerRef = useRef(null);
+  const wheelLockedRef = useRef(false);
+  const wheelFrameRef = useRef(null);
+  const activeSectionRef = useRef(0);
   const [activeSection, setActiveSection] = useState(0);
+
+  activeSectionRef.current = activeSection;
 
   const goToSection = (index) => {
     const container = containerRef.current;
@@ -132,25 +137,82 @@ export default function Landing() {
 
       if (event.key === 'ArrowRight') {
         event.preventDefault();
-        goToSection(activeSection + 1);
+        goToSection(activeSectionRef.current + 1);
       }
 
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
-        goToSection(activeSection - 1);
+        goToSection(activeSectionRef.current - 1);
       }
     };
 
+    // Move one panel per wheel gesture and animate it more slowly.
+    const handleWheel = (event) => {
+      if (window.innerWidth <= 760) return;
+
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY)
+        ? event.deltaX
+        : event.deltaY;
+
+      if (Math.abs(delta) < 12 || wheelLockedRef.current) return;
+
+      event.preventDefault();
+      wheelLockedRef.current = true;
+
+      const direction = delta > 0 ? 1 : -1;
+      const nextIndex = Math.max(
+        0,
+        Math.min(activeSectionRef.current + direction, sections.length - 1)
+      );
+      const target = container.children[nextIndex];
+
+      if (!target || nextIndex === activeSectionRef.current) {
+        wheelLockedRef.current = false;
+        return;
+      }
+
+      const startLeft = container.scrollLeft;
+      const distance = target.offsetLeft - startLeft;
+      const duration = 850;
+      const startTime = performance.now();
+
+      const animateScroll = (currentTime) => {
+        const progress = Math.min((currentTime - startTime) / duration, 1);
+        const easedProgress = progress < 0.5
+          ? 4 * progress * progress * progress
+          : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+
+        container.scrollLeft = startLeft + distance * easedProgress;
+
+        if (progress < 1) {
+          wheelFrameRef.current = window.requestAnimationFrame(animateScroll);
+        } else {
+          setActiveSection(nextIndex);
+          window.setTimeout(() => {
+            wheelLockedRef.current = false;
+          }, 180);
+        }
+      };
+
+      wheelFrameRef.current = window.requestAnimationFrame(animateScroll);
+    };
+
     container.addEventListener('scroll', updateActiveSection);
+    container.addEventListener('wheel', handleWheel, { passive: false });
     window.addEventListener('resize', updateActiveSection);
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       container.removeEventListener('scroll', updateActiveSection);
+      container.removeEventListener('wheel', handleWheel);
       window.removeEventListener('resize', updateActiveSection);
       window.removeEventListener('keydown', handleKeyDown);
+
+      if (wheelFrameRef.current) {
+        window.cancelAnimationFrame(wheelFrameRef.current);
+      }
     };
-  }, [activeSection]);
+  }, []);
 
   return (
     <div className="landing-page horizontal-landing">

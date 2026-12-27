@@ -1,3 +1,4 @@
+
 import { ServiceRequest } from '../models/ServiceRequest.js';
 import { ServiceHistory } from '../models/ServiceHistory.js';
 import { TechnicianProfile } from '../models/TechnicianProfile.js';
@@ -167,6 +168,7 @@ export const incomingRequests = asyncHandler(async (req, res) => {
   const items = await ServiceRequest.find({
     status: 'requested',
     technician: null,
+    rejectedBy: { $ne: req.user._id },
   })
     .populate('customer', 'name email phone')
     .populate('product', 'name brand warrantyExpiry')
@@ -187,10 +189,7 @@ export const getRequest = asyncHandler(async (req, res) => {
     );
 
   if (!item) {
-    throw new ApiError(
-      404,
-      'Service request not found.'
-    );
+    throw new ApiError(404, 'Service request not found.');
   }
 
   const uid = String(req.user._id);
@@ -200,10 +199,7 @@ export const getRequest = asyncHandler(async (req, res) => {
     String(item.customer?._id) !== uid &&
     String(item.technician?._id || '') !== uid
   ) {
-    throw new ApiError(
-      403,
-      'You cannot view this request.'
-    );
+    throw new ApiError(403, 'You cannot view this request.');
   }
 
   res.json(item);
@@ -226,10 +222,7 @@ export const acceptRequest = asyncHandler(async (req, res) => {
   }
 
   if (!profile.isOnline) {
-    throw new ApiError(
-      400,
-      'Go online to accept requests.'
-    );
+    throw new ApiError(400, 'Go online to accept requests.');
   }
 
   const busy = await ServiceRequest.findOne({
@@ -242,54 +235,41 @@ export const acceptRequest = asyncHandler(async (req, res) => {
   });
 
   if (busy) {
-    throw new ApiError(
-      400,
-      'You already have an active job.'
-    );
+    throw new ApiError(400, 'You already have an active job.');
   }
 
-  const updated =
-    await ServiceRequest.findOneAndUpdate(
-      {
-        _id: req.params.id,
-        status: 'requested',
-        technician: null,
+  const updated = await ServiceRequest.findOneAndUpdate(
+    {
+      _id: req.params.id,
+      status: 'requested',
+      technician: null,
+      rejectedBy: { $ne: req.user._id },
+    },
+    {
+      $set: {
+        technician: req.user._id,
+        status: 'accepted',
       },
-      {
-        $set: {
-          technician: req.user._id,
+      $push: {
+        timeline: {
           status: 'accepted',
-        },
-        $push: {
-          timeline: {
-            status: 'accepted',
-            at: new Date(),
-          },
+          at: new Date(),
         },
       },
-      { new: true }
-    )
-      .populate(
-        'customer',
-        'name avatar phone location'
-      )
-      .populate(
-        'technician',
-        'name avatar phone'
-      );
+    },
+    { new: true }
+  )
+    .populate('customer', 'name avatar phone location')
+    .populate('technician', 'name avatar phone');
 
   if (!updated) {
     throw new ApiError(
       409,
-      'This request was already accepted or cancelled.'
+      'This request was already accepted, rejected or cancelled.'
     );
   }
 
-  emitToRequest(
-    String(updated._id),
-    'request-updated',
-    updated
-  );
+  emitToRequest(String(updated._id), 'request-updated', updated);
 
   emitToUser(
     String(updated.customer._id),
@@ -311,9 +291,39 @@ export const acceptRequest = asyncHandler(async (req, res) => {
 
 // REJECT REQUEST
 export const rejectIncoming = asyncHandler(async (req, res) => {
+  const profile = await TechnicianProfile.findOne({
+    user: req.user._id,
+  });
+
+  if (!profile) {
+    throw new ApiError(404, 'Technician profile not found.');
+  }
+
+  const updated = await ServiceRequest.findOneAndUpdate(
+    {
+      _id: req.params.id,
+      status: 'requested',
+      technician: null,
+      rejectedBy: { $ne: req.user._id },
+    },
+    {
+      $addToSet: {
+        rejectedBy: req.user._id,
+      },
+    },
+    { new: true }
+  );
+
+  if (!updated) {
+    throw new ApiError(
+      409,
+      'This request is no longer available or was already rejected.'
+    );
+  }
+
   res.json({
     ok: true,
-    message: 'Request rejected.',
+    message: 'Request rejected successfully.',
   });
 });
 
@@ -321,32 +331,21 @@ export const rejectIncoming = asyncHandler(async (req, res) => {
 export const updateStatus = asyncHandler(async (req, res) => {
   const { status } = req.body;
 
-  const item = await ServiceRequest.findById(
-    req.params.id
-  );
+  const item = await ServiceRequest.findById(req.params.id);
 
   if (!item) {
     throw new ApiError(404, 'Request not found.');
   }
 
-  if (
-    String(item.technician) !==
-    String(req.user._id)
-  ) {
-    throw new ApiError(
-      403,
-      'Not your job.'
-    );
+  if (String(item.technician) !== String(req.user._id)) {
+    throw new ApiError(403, 'Not your job.');
   }
 
   const currentIndex = FLOW.indexOf(item.status);
   const nextIndex = FLOW.indexOf(status);
 
   if (nextIndex !== currentIndex + 1) {
-    throw new ApiError(
-      400,
-      'Invalid status transition.'
-    );
+    throw new ApiError(400, 'Invalid status transition.');
   }
 
   item.status = status;
@@ -361,12 +360,8 @@ export const updateStatus = asyncHandler(async (req, res) => {
   }
 
   if (req.body.additionalCharges) {
-    item.additionalCharges =
-      Number(req.body.additionalCharges);
-
-    item.additionalNote =
-      req.body.additionalNote || '';
-
+    item.additionalCharges = Number(req.body.additionalCharges);
+    item.additionalNote = req.body.additionalNote || '';
     item.additionalApproved = false;
   }
 
@@ -380,9 +375,7 @@ export const updateStatus = asyncHandler(async (req, res) => {
       product: item.product,
       serviceType: item.category,
       problem: item.problem,
-      amount:
-        item.finalPrice ||
-        item.estimatedPriceMin,
+      amount: item.finalPrice || item.estimatedPriceMin,
       status: 'completed',
     });
 
@@ -394,31 +387,17 @@ export const updateStatus = asyncHandler(async (req, res) => {
     await Payment.create({
       serviceRequest: item._id,
       customer: item.customer,
-      amount:
-        item.finalPrice ||
-        item.estimatedPriceMin ||
-        0,
+      amount: item.finalPrice || item.estimatedPriceMin || 0,
       method: 'cash',
       status: 'pending',
     });
   }
 
-  const populated =
-    await ServiceRequest.findById(item._id)
-      .populate(
-        'customer',
-        'name avatar phone location'
-      )
-      .populate(
-        'technician',
-        'name avatar phone'
-      );
+  const populated = await ServiceRequest.findById(item._id)
+    .populate('customer', 'name avatar phone location')
+    .populate('technician', 'name avatar phone');
 
-  emitToRequest(
-    String(item._id),
-    'request-updated',
-    populated
-  );
+  emitToRequest(String(item._id), 'request-updated', populated);
 
   emitToUser(
     String(item.customer),
@@ -431,9 +410,7 @@ export const updateStatus = asyncHandler(async (req, res) => {
 
 // CANCEL REQUEST
 export const cancelRequest = asyncHandler(async (req, res) => {
-  const item = await ServiceRequest.findById(
-    req.params.id
-  );
+  const item = await ServiceRequest.findById(req.params.id);
 
   if (!item) {
     throw new ApiError(404, 'Request not found.');
@@ -446,21 +423,11 @@ export const cancelRequest = asyncHandler(async (req, res) => {
     String(item.technician || '') !== uid &&
     req.user.role !== 'admin'
   ) {
-    throw new ApiError(
-      403,
-      'Cannot cancel this request.'
-    );
+    throw new ApiError(403, 'Cannot cancel this request.');
   }
 
-  if (
-    ['completed', 'cancelled'].includes(
-      item.status
-    )
-  ) {
-    throw new ApiError(
-      400,
-      'Request already closed.'
-    );
+  if (['completed', 'cancelled'].includes(item.status)) {
+    throw new ApiError(400, 'Request already closed.');
   }
 
   item.status = 'cancelled';
@@ -474,68 +441,44 @@ export const cancelRequest = asyncHandler(async (req, res) => {
 
   await item.save();
 
-  const populated =
-    await ServiceRequest.findById(item._id)
-      .populate(
-        'customer technician',
-        'name avatar'
-      );
+  const populated = await ServiceRequest.findById(item._id)
+    .populate('customer technician', 'name avatar');
 
-  emitToRequest(
-    String(item._id),
-    'request-updated',
-    populated
-  );
+  emitToRequest(String(item._id), 'request-updated', populated);
 
   res.json(populated);
 });
 
 // APPROVE ADDITIONAL CHARGES
-export const approveCharges = asyncHandler(
-  async (req, res) => {
-    const item =
-      await ServiceRequest.findById(
-        req.params.id
-      );
+export const approveCharges = asyncHandler(async (req, res) => {
+  const item = await ServiceRequest.findById(req.params.id);
 
-    if (
-      !item ||
-      String(item.customer) !==
-        String(req.user._id)
-    ) {
-      throw new ApiError(
-        404,
-        'Request not found.'
-      );
-    }
-
-    item.additionalApproved = true;
-
-    await item.save();
-
-    emitToRequest(
-      String(item._id),
-      'request-updated',
-      item
-    );
-
-    res.json(item);
+  if (
+    !item ||
+    String(item.customer) !== String(req.user._id)
+  ) {
+    throw new ApiError(404, 'Request not found.');
   }
-);
+
+  item.additionalApproved = true;
+
+  await item.save();
+
+  emitToRequest(String(item._id), 'request-updated', item);
+
+  res.json(item);
+});
 
 // WARRANTY CHECK
-export const warrantyCheck = asyncHandler(
-  async (req, res) => {
-    const warranties =
-      await Warranty.find({
-        customer: req.user._id,
-        expiryDate: {
-          $gte: new Date(),
-        },
-      }).sort({
-        expiryDate: 1,
-      });
+export const warrantyCheck = asyncHandler(async (req, res) => {
+  const warranties = await Warranty.find({
+    customer: req.user._id,
+    expiryDate: {
+      $gte: new Date(),
+    },
+  }).sort({
+    expiryDate: 1,
+  });
 
-    res.json(warranties);
-  }
-);
+  res.json(warranties);
+});

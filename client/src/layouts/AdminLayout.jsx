@@ -1,9 +1,26 @@
 
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LogOut, ShieldCheck, Users } from 'lucide-react';
+import {
+  LogOut,
+  ShieldCheck,
+  Users,
+  Home,
+  ClipboardList,
+  MessageSquare,
+  Wrench,
+  BarChart3,
+  Settings,
+} from 'lucide-react';
+
 import { useAuth } from '../hooks/AuthContext';
 
 const items = [
+  {
+    to: '/admin',
+    label: 'Dashboard',
+    icon: Home,
+    end: true,
+  },
   {
     to: '/admin/technicians',
     label: 'Technician Verification',
@@ -13,6 +30,31 @@ const items = [
     to: '/admin/users',
     label: 'Users',
     icon: Users,
+  },
+  {
+    to: '/admin/requests',
+    label: 'Service Requests',
+    icon: ClipboardList,
+  },
+  {
+    to: '/admin/complaints',
+    label: 'Complaints',
+    icon: MessageSquare,
+  },
+  {
+    to: '/admin/services',
+    label: 'Services',
+    icon: Wrench,
+  },
+  {
+    to: '/admin/analytics',
+    label: 'Analytics',
+    icon: BarChart3,
+  },
+  {
+    to: '/admin/settings',
+    label: 'Settings',
+    icon: Settings,
   },
 ];
 
@@ -26,7 +68,10 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="landing-page">
+    <div
+      className="landing-page admin-layout"
+      style={{ '--role-color': '#8B5CF6' }}
+    >
       <aside className="request-card">
         <div className="brand">
           FixMate Admin
@@ -40,6 +85,7 @@ export default function AdminLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
+                end={item.end}
                 className={({ isActive }) =>
                   isActive ? 'service-card' : 'feature-card'
                 }
@@ -64,17 +110,9 @@ export default function AdminLayout() {
       <div>
         <header className="landing-header">
           <div className="header-actions">
-            {items.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  isActive ? 'hero-label' : 'testimonial-author'
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
+            <span className="hero-label">
+              Admin Panel
+            </span>
           </div>
         </header>
 

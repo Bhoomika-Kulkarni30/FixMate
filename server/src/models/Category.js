@@ -1,11 +1,28 @@
+
 import mongoose from 'mongoose';
 
 const categorySchema = new mongoose.Schema(
   {
-    slug: { type: String, unique: true, required: true },
-    name: { type: String, required: true },
-    description: {type: String},
-    active: { type: Boolean, default: true },
+    slug: {
+      type: String,
+      unique: true,
+      required: true,
+    },
+
+    name: {
+      type: String,
+      required: true,
+    },
+
+    description: {
+      type: String,
+    },
+
+    active: {
+      type: Boolean,
+      default: true,
+    },
+
     problems: [
       {
         slug: String,
@@ -15,7 +32,12 @@ const categorySchema = new mongoose.Schema(
       },
     ],
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
-export const Category = mongoose.model('Category', categorySchema);
+export const Category = mongoose.model(
+  'Category',
+  categorySchema
+);

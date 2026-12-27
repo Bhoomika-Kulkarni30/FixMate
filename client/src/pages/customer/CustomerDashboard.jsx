@@ -15,23 +15,23 @@ export default function CustomerDashboard() {
 
   async function loadDashboard() {
     try {
+      setLoading(true);
       setError('');
 
       const [requestsRes, warrantiesRes, documentsRes] = await Promise.all([
         api.get('/service-requests'),
+        api.get('/service-requests/warranty-check'),
         api.get('/documents'),
-        api.get('/history'),
       ]);
 
       const requests =
         requestsRes.data?.data || requestsRes.data || [];
 
-      // Preserve the existing endpoint-to-statistic mapping.
+      const warranties =
+        warrantiesRes.data?.data || warrantiesRes.data || [];
+
       const documents =
         documentsRes.data?.data || documentsRes.data || [];
-
-      const history =
-        warrantiesRes.data?.data || warrantiesRes.data || [];
 
       setStats({
         activeServices: Array.isArray(requests)
@@ -43,9 +43,13 @@ export default function CustomerDashboard() {
             ).length
           : 0,
 
-        warranties: Array.isArray(history) ? history.length : 0,
+        warranties: Array.isArray(warranties)
+          ? warranties.length
+          : 0,
 
-        documents: Array.isArray(documents) ? documents.length : 0,
+        documents: Array.isArray(documents)
+          ? documents.length
+          : 0,
       });
     } catch (err) {
       console.error('Failed to load customer dashboard:', err);
@@ -64,13 +68,11 @@ export default function CustomerDashboard() {
   }, []);
 
   return (
-    <div className="dashboard">
+    <div className="dashboard" aria-busy={loading}>
       <div className="page-header">
         <div>
           <p className="eyebrow">FIXMATE</p>
-
           <h1>Customer Dashboard</h1>
-
           <p className="muted">
             Manage your services, bookings and documents.
           </p>
@@ -82,7 +84,7 @@ export default function CustomerDashboard() {
       </div>
 
       {error && (
-        <div className="ui-card">
+        <div className="ui-card" role="alert">
           <p className="muted">{error}</p>
 
           <button
@@ -99,31 +101,19 @@ export default function CustomerDashboard() {
       <div className="stats-grid">
         <div className="stat-card">
           <span>Active Services</span>
-
-          <strong>
-            {loading ? '...' : stats.activeServices}
-          </strong>
-
+          <strong>{loading ? '...' : stats.activeServices}</strong>
           <small>Current requests</small>
         </div>
 
         <div className="stat-card">
           <span>Warranties</span>
-
-          <strong>
-            {loading ? '...' : stats.warranties}
-          </strong>
-
+          <strong>{loading ? '...' : stats.warranties}</strong>
           <small>Active warranties</small>
         </div>
 
         <div className="stat-card">
           <span>Documents</span>
-
-          <strong>
-            {loading ? '...' : stats.documents}
-          </strong>
-
+          <strong>{loading ? '...' : stats.documents}</strong>
           <small>Stored documents</small>
         </div>
       </div>

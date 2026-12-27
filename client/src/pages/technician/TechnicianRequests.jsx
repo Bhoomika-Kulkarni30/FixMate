@@ -1,90 +1,136 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import api from '../../services/api';
 
 export default function TechnicianRequests() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [processing, setProcessing] = useState({});
+  const [message, setMessage] = useState('');
 
-  async function loadRequests() {
+  const loadingRef = useRef(false);
+  const refreshRef = useRef(false);
+
+  async function loadRequests(showLoading = false) {
+    if (loadingRef.current) {
+      refreshRef.current = true;
+      return;
+    }
+
+    loadingRef.current = true;
+
+    if (showLoading) {
+      setLoading(true);
+    }
+
     try {
       const res = await api.get('/service-requests/incoming');
-      setRequests(Array.isArray(res.data) ? res.data : []);
+      const data = res.data?.data || res.data;
+
+      if (!Array.isArray(data)) {
+        throw new Error('Invalid request data received.');
+      }
+
+      setRequests(data);
+      setError('');
     } catch (err) {
       console.error('Failed to load requests:', err);
+
+      setError(
+        err.response?.data?.message ||
+        'Unable to load service requests. Please try again.'
+      );
     } finally {
+      loadingRef.current = false;
       setLoading(false);
+
+      if (refreshRef.current) {
+        refreshRef.current = false;
+        loadRequests();
+      }
     }
   }
 
   useEffect(() => {
-    loadRequests();
+    loadRequests(true);
 
-    const interval = setInterval(loadRequests, 5000);
+    const interval = setInterval(() => {
+      loadRequests();
+    }, 5000);
 
     return () => clearInterval(interval);
   }, []);
 
-  async function acceptRequest(id) {
-    if (processing[id]) return;
+  function getLocation(request) {
+    const location = request.location;
 
-    setProcessing((prev) => ({ ...prev, [id]: true }));
-
-    try {
-      const res = await api.post(`/service-requests/${id}/accept`);
-
-      alert('Request accepted successfully');
-
-      setRequests((prev) =>
-        prev.filter((request) => request._id !== id)
-      );
-
-      console.log('Accepted request:', res.data);
-    } catch (err) {
-      console.error('Accept request error:', err);
-
-      alert(
-        err.response?.data?.message ||
-        err.message ||
-        'Unable to accept request'
-      );
-    } finally {
-      setProcessing((prev) => ({ ...prev, [id]: false }));
+    if (typeof location === 'string') {
+      return location;
     }
+
+    if (location && typeof location === 'object') {
+      return [
+        location.address,
+        location.city,
+      ].filter(Boolean).join(', ') || 'Not provided';
+    }
+
+    return 'Not provided';
   }
 
-  async function rejectRequest(id) {
+  async function handleRequest(id, action) {
     if (processing[id]) return;
 
-    setProcessing((prev) => ({ ...prev, [id]: true }));
+    setMessage('');
+    setError('');
+
+    setProcessing((prev) => ({
+      ...prev,
+      [id]: true,
+    }));
 
     try {
-      await api.post(`/service-requests/${id}/reject`);
+      await api.post(`/service-requests/${id}/${action}`);
 
       setRequests((prev) =>
         prev.filter((request) => request._id !== id)
       );
 
-      alert('Request rejected successfully');
-    } catch (err) {
-      console.error('Reject request error:', err);
-
-      alert(
-        err.response?.data?.message ||
-        err.message ||
-        'Unable to reject request'
+      setMessage(
+        action === 'accept'
+          ? 'Request accepted successfully.'
+          : 'Request rejected successfully.'
       );
+
+      await loadRequests();
+    } catch (err) {
+      console.error(`${action} request error:`, err);
+
+      setError(
+        err.response?.data?.message ||
+        `Unable to ${action} this request. Please try again.`
+      );
+
+      await loadRequests();
     } finally {
-      setProcessing((prev) => ({ ...prev, [id]: false }));
+      setProcessing((prev) => ({
+        ...prev,
+        [id]: false,
+      }));
     }
   }
 
   if (loading) {
     return (
       <div className="dashboard">
-        <h1>Service Requests</h1>
-        <p className="muted">Loading requests...</p>
+        <div className="page-header">
+          <div>
+            <p className="eyebrow">TECHNICIAN</p>
+            <h1>Service Requests</h1>
+            <p className="muted">Loading available requests...</p>
+          </div>
+        </div>
       </div>
     );
   }
@@ -93,89 +139,213 @@ export default function TechnicianRequests() {
     <div className="dashboard">
       <div className="page-header">
         <div>
-          <p className="eyebrow">TECHNICIAN</p>
-
+          <p className="eyebrow">TECHNICIAN WORKSPACE</p>
           <h1>Service Requests</h1>
-
           <p className="muted">
-            New service requests available near you.
+            Review customer requests and choose the jobs you want to accept.
           </p>
+        </div>
+
+        <button
+          type="button"
+          className="ui-btn ui-btn-ghost"
+          onClick={() => loadRequests(true)}
+          disabled={loadingRef.current}
+        >
+          Refresh Requests
+        </button>
+      </div>
+
+      {error && (
+        <div className="ui-card" role="alert" style={{ marginBottom: '18px' }}>
+          <p style={{ color: 'var(--danger)', marginTop: 0 }}>{error}</p>
+
+          <button
+            type="button"
+            className="ui-btn ui-btn-primary"
+            onClick={() => loadRequests(true)}
+          >
+            Try Again
+          </button>
+        </div>
+      )}
+
+      {message && (
+        <div className="ui-card" role="status" style={{ marginBottom: '18px' }}>
+          <p style={{ color: 'var(--success)', margin: 0 }}>{message}</p>
+        </div>
+      )}
+
+      <div className="ui-card" style={{ marginBottom: '20px' }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '12px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <h2 style={{ margin: 0 }}>Available Jobs</h2>
+            <p className="muted" style={{ marginBottom: 0 }}>
+              Requests are refreshed automatically.
+            </p>
+          </div>
+
+          <strong style={{ color: 'var(--brand)', fontSize: '22px' }}>
+            {requests.length}
+          </strong>
         </div>
       </div>
 
       {requests.length === 0 ? (
-        <div className="ui-card">
+        <div
+          className="ui-card"
+          style={{
+            padding: '45px 20px',
+            textAlign: 'center',
+          }}
+        >
           <h2>No new requests</h2>
-
           <p className="muted">
             New customer requests will appear here automatically.
           </p>
+          <button
+            type="button"
+            className="ui-btn ui-btn-primary"
+            onClick={() => loadRequests(true)}
+          >
+            Check Again
+          </button>
         </div>
       ) : (
-        <>
-          <p className="muted">
-            {requests.length} {requests.length === 1 ? 'request' : 'requests'} available
-          </p>
+        <div
+          className="stats-grid"
+          style={{
+            alignItems: 'stretch',
+            gap: '20px',
+          }}
+        >
+          {requests.map((request) => {
+            const isProcessing = !!processing[request._id];
 
-          <div className="stats-grid">
-            {requests.map((request) => (
-              <div className="stat-card" key={request._id}>
-                <span>{request.category}</span>
+            return (
+              <div
+                className="ui-card"
+                key={request._id}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '15px',
+                  minWidth: 0,
+                  padding: '22px',
+                }}
+              >
+                <div>
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      color: 'var(--brand)',
+                      background: 'var(--brand-soft)',
+                      padding: '5px 10px',
+                      borderRadius: '20px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      textTransform: 'capitalize',
+                    }}
+                  >
+                    {request.category || 'General Service'}
+                  </span>
 
-                <strong>{request.problem}</strong>
+                  <h2
+                    style={{
+                      fontSize: '21px',
+                      lineHeight: 1.35,
+                      margin: '12px 0 5px',
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    {request.problem || 'Repair Service'}
+                  </h2>
+                </div>
 
-                <small>
-                  Customer: {request.customer?.name || 'Customer'}
-                </small>
+                <div
+                  style={{
+                    display: 'grid',
+                    gap: '11px',
+                    fontSize: '14px',
+                  }}
+                >
+                  <div>
+                    <span className="muted">Customer</span>
+                    <p style={{ margin: '3px 0 0', fontWeight: 600 }}>
+                      {request.customer?.name || 'Customer'}
+                    </p>
+                  </div>
 
-                <small>
-                  Location: {request.location?.address || 'Not provided'}
-                </small>
+                  <div>
+                    <span className="muted">Location</span>
+                    <p style={{ margin: '3px 0 0', fontWeight: 600 }}>
+                      {getLocation(request)}
+                    </p>
+                  </div>
 
-                <small>
-                  City: {request.location?.city || 'Not provided'}
-                </small>
+                  {request.distanceKm != null && (
+                    <div>
+                      <span className="muted">Distance</span>
+                      <p style={{ margin: '3px 0 0', fontWeight: 600 }}>
+                        {Number(request.distanceKm).toFixed(1)} km
+                      </p>
+                    </div>
+                  )}
 
-                {request.distanceKm != null && (
-                  <small>
-                    Distance: {Number(request.distanceKm).toFixed(1)} km
-                  </small>
-                )}
-
-                <small>
-                  Description: {request.description || 'No description'}
-                </small>
+                  <div>
+                    <span className="muted">Description</span>
+                    <p
+                      style={{
+                        margin: '3px 0 0',
+                        lineHeight: 1.6,
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
+                      {request.description || 'No additional description provided.'}
+                    </p>
+                  </div>
+                </div>
 
                 <div
                   style={{
                     display: 'flex',
                     gap: '10px',
-                    marginTop: '15px',
                     flexWrap: 'wrap',
+                    marginTop: 'auto',
+                    paddingTop: '12px',
+                    borderTop: '1px solid var(--line)',
                   }}
                 >
                   <button
                     type="button"
                     className="ui-btn ui-btn-primary"
-                    disabled={!!processing[request._id]}
-                    onClick={() => acceptRequest(request._id)}
+                    disabled={isProcessing}
+                    onClick={() => handleRequest(request._id, 'accept')}
                   >
-                    {processing[request._id] ? 'Please wait...' : 'Accept'}
+                    {isProcessing ? 'Please wait...' : 'Accept Request'}
                   </button>
 
                   <button
                     type="button"
                     className="ui-btn"
-                    disabled={!!processing[request._id]}
-                    onClick={() => rejectRequest(request._id)}
+                    disabled={isProcessing}
+                    onClick={() => handleRequest(request._id, 'reject')}
                   >
-                    {processing[request._id] ? 'Please wait...' : 'Reject'}
+                    {isProcessing ? 'Please wait...' : 'Reject'}
                   </button>
                 </div>
               </div>
-            ))}
-          </div>
-        </>
+            );
+          })}
+        </div>
       )}
     </div>
   );

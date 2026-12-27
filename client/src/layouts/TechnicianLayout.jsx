@@ -10,6 +10,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useAuth } from '../hooks/AuthContext';
+import { Avatar } from '../components/ui';
 
 const items = [
   { to: '/tech', label: 'Dashboard', icon: Home },
@@ -29,7 +30,7 @@ const mobile = [
 ];
 
 export default function TechnicianLayout() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const nav = useNavigate();
 
   function handleLogout() {
@@ -38,7 +39,10 @@ export default function TechnicianLayout() {
   }
 
   return (
-    <div className="tech-layout">
+    <div
+      className="tech-layout technician-layout"
+      style={{ '--role-color': '#D97706' }}
+    >
       <aside className="tech-sidebar">
         <div className="tech-sidebar-brand">
           FixMate Tech
@@ -61,7 +65,7 @@ export default function TechnicianLayout() {
                 }
               >
                 <Icon size={18} aria-hidden="true" />
-                {item.label}
+                <span>{item.label}</span>
               </NavLink>
             );
           })}
@@ -73,13 +77,14 @@ export default function TechnicianLayout() {
           onClick={handleLogout}
         >
           <LogOut size={16} aria-hidden="true" />
-          Sign out
+          <span>Sign out</span>
         </button>
       </aside>
 
       <div className="tech-main">
         <header className="tech-mobile-header">
           <span>FixMate Tech</span>
+          <Avatar name={user?.name || 'U'} />
         </header>
 
         <main className="tech-content">
@@ -104,7 +109,7 @@ export default function TechnicianLayout() {
               }
             >
               <Icon size={18} aria-hidden="true" />
-              {item.label}
+              <span>{item.label}</span>
             </NavLink>
           );
         })}

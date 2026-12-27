@@ -41,11 +41,14 @@ export default function CustomerLayout() {
   }
 
   return (
-    <div className="landing-page">
+    <div
+      className="landing-page customer-layout"
+      style={{ '--role-color': '#0D9488' }}
+    >
       <aside className="request-card">
         <div className="brand">
           <span className="brand-icon">F</span>
-          FixMate
+          <span>FixMate</span>
         </div>
 
         <nav className="content-section" aria-label="Customer navigation">
@@ -62,7 +65,7 @@ export default function CustomerLayout() {
                 }
               >
                 <Icon size={18} />
-                {item.label}
+                <span>{item.label}</span>
               </NavLink>
             );
           })}
@@ -74,7 +77,7 @@ export default function CustomerLayout() {
           onClick={handleLogout}
         >
           <LogOut size={16} />
-          Sign out
+          <span>Sign out</span>
         </button>
       </aside>
 
@@ -103,7 +106,7 @@ export default function CustomerLayout() {
               }
             >
               <Icon size={18} />
-              {item.label}
+              <span>{item.label}</span>
             </NavLink>
           );
         })}

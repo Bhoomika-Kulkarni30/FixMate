@@ -1,3 +1,4 @@
+
 import { User } from '../models/User.js';
 import { TechnicianProfile } from '../models/TechnicianProfile.js';
 import { ServiceRequest } from '../models/ServiceRequest.js';
@@ -7,7 +8,6 @@ import { Category } from '../models/Category.js';
 import { notify } from '../services/notify.js';
 import { ApiError } from '../utils/apiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-
 
 // Dashboard statistics
 export const stats = asyncHandler(async (req, res) => {
@@ -47,7 +47,6 @@ export const stats = asyncHandler(async (req, res) => {
   });
 });
 
-
 // Pending technicians
 export const pendingTechnicians = asyncHandler(async (req, res) => {
   const technicians = await TechnicianProfile.find({
@@ -60,7 +59,6 @@ export const pendingTechnicians = asyncHandler(async (req, res) => {
   res.json(technicians);
 });
 
-
 // All technicians
 export const allTechnicians = asyncHandler(async (req, res) => {
   const technicians = await TechnicianProfile.find()
@@ -72,7 +70,6 @@ export const allTechnicians = asyncHandler(async (req, res) => {
 
   res.json(technicians);
 });
-
 
 // Verify / reject technician
 export const verifyTechnician = asyncHandler(async (req, res) => {
@@ -122,7 +119,6 @@ export const verifyTechnician = asyncHandler(async (req, res) => {
   res.json(profile);
 });
 
-
 // All users
 export const users = asyncHandler(async (req, res) => {
   const role = req.query.role;
@@ -141,7 +137,6 @@ export const users = asyncHandler(async (req, res) => {
 
   res.json(users);
 });
-
 
 // Service requests
 export const requests = asyncHandler(async (req, res) => {
@@ -166,7 +161,6 @@ export const requests = asyncHandler(async (req, res) => {
   res.json(requests);
 });
 
-
 // Complaints
 export const complaints = asyncHandler(async (req, res) => {
   const complaints = await Complaint.find()
@@ -183,16 +177,33 @@ export const complaints = asyncHandler(async (req, res) => {
   res.json(complaints);
 });
 
-
 // Update complaint
 export const updateComplaint = asyncHandler(async (req, res) => {
+  const { status, adminNote } = req.body;
+
+  const validStatuses = [
+    'open',
+    'in_review',
+    'resolved',
+  ];
+
+  if (!validStatuses.includes(status)) {
+    throw new ApiError(
+      400,
+      'Invalid complaint status.'
+    );
+  }
+
   const complaint = await Complaint.findByIdAndUpdate(
     req.params.id,
     {
-      status: req.body.status,
-      adminNote: req.body.adminNote || '',
+      status,
+      adminNote: adminNote || '',
     },
-    { new: true }
+    {
+      new: true,
+      runValidators: true,
+    }
   );
 
   if (!complaint) {
@@ -205,7 +216,6 @@ export const updateComplaint = asyncHandler(async (req, res) => {
   res.json(complaint);
 });
 
-
 // Service categories
 export const categories = asyncHandler(async (req, res) => {
   const categories = await Category.find()
@@ -213,7 +223,6 @@ export const categories = asyncHandler(async (req, res) => {
 
   res.json(categories);
 });
-
 
 // Add / update category
 export const upsertCategory = asyncHandler(async (req, res) => {
@@ -224,6 +233,7 @@ export const upsertCategory = asyncHandler(async (req, res) => {
       upsert: true,
       new: true,
       setDefaultsOnInsert: true,
+      runValidators: true,
     }
   );
 
